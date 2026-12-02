@@ -9,9 +9,11 @@ import BusCarePanel from "@/components/map/BusCarePanel";
 import { useSimulation } from "@/lib/SimulationContext";
 import { buildLiveItems } from "@/lib/livePositions";
 import { applyEscapes } from "@/lib/escape";
+import { useEscapeJourneys } from "@/lib/useEscapeJourneys";
 import { detectOffRoute } from "@/lib/offRoute";
 import { computeFleetState, departuresFor, nextDepartureAcross } from "@/lib/simulation";
 import { useLivePositions, useTransitData } from "@/lib/useTransitData";
+import { readHideLinePlates, writeHideLinePlates } from "@/lib/mapPrefs";
 
 const LiveMap = lazy(() => import("@/components/map/LiveMap"));
 
@@ -63,22 +65,36 @@ function LiveMapPage() {
   const liveItems = useMemo(() => buildLiveItems(positions, vehicles, lines), [positions, vehicles, lines]);
   const [focus, setFocus] = useState(null);
   const focusedRef = useRef(null);
+  const [hideLinePlates, setHideLinePlates] = useState(false);
+
+  useEffect(() => {
+    setHideLinePlates(readHideLinePlates());
+  }, []);
+
+  const toggleLinePlates = () => {
+    setHideLinePlates((current) => {
+      writeHideLinePlates(!current);
+      return !current;
+    });
+  };
 
   const fleet = useMemo(
     () => computeFleetState({ vehicles, lines, assignments, simMinutes: sim.simMinutes, dayKey: sim.dayKey }),
     [vehicles, lines, assignments, sim.simMinutes, sim.dayKey]
   );
 
-  const active = useMemo(() => fleet.filter((item) => item.state), [fleet]);
+  // Wóz uśpiony w zajezdni nie jest w kursie — nie pokazujemy go na mapie ani w liczniku "w trasie".
+  const active = useMemo(() => fleet.filter((item) => item.state && item.state.phase !== "spa"), [fleet]);
   const dayHasCourses = useMemo(
     () => fleet.some((item) => departuresFor(item.assignment, sim.dayKey).length > 0),
     [fleet, sim.dayKey]
   );
-  const simulated = useMemo(
+  const escapedItems = useMemo(
     () => applyEscapes(active, { simMinutes: sim.simMinutes }),
     [active, sim.simMinutes]
   );
-  const shown = sim.mode === "live" ? liveItems : simulated;
+  const travelling = useEscapeJourneys(escapedItems, sim.simMinutes);
+  const shown = sim.mode === "live" ? liveItems : travelling;
   const offRoute = useMemo(() => detectOffRoute(shown), [shown]);
   const alarmedRef = useRef(new Set());
 
@@ -125,7 +141,13 @@ function LiveMapPage() {
     <div className="relative h-[calc(100dvh-56px)] w-full overflow-hidden sm:h-[calc(100dvh-64px)]">
       <ClientOnly fallback={<MapFallback />}>
         <Suspense fallback={<MapFallback />}>
-          <LiveMap items={shown} focus={focus} />
+          <LiveMap
+            items={shown}
+            focus={focus}
+            hideLinePlates={hideLinePlates}
+            assignments={assignments}
+            dayKey={sim.dayKey}
+          />
         </Suspense>
       </ClientOnly>
 
@@ -135,6 +157,8 @@ function LiveMapPage() {
         activeCount={shown.length}
         liveCount={liveItems.length}
         dayHasCourses={dayHasCourses}
+        hideLinePlates={hideLinePlates}
+        onToggleLinePlates={toggleLinePlates}
       />
 
       <OffRouteAlarm alerts={offRoute} />
