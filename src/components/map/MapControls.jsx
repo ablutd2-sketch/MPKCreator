@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, Radio } from "lucide-react";
+import { Eye, EyeOff, HeartPulse, Pause, Play, Radio } from "lucide-react";
 import { useSimulation } from "@/lib/SimulationContext";
 import { DAY_CHIPS, DAY_KEYS, formatClock, parseTime } from "@/lib/simulation";
 import { cn } from "@/lib/utils";
@@ -126,6 +126,14 @@ function SimulationPanel({ onStart, onPause, activeCount, dayHasCourses }) {
         </button>
       </div>
 
+      <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-secondary/70 px-2 py-1.5 text-[10.5px] leading-snug text-muted-foreground">
+        <HeartPulse className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500" />
+        <span>
+          <span className="font-semibold text-foreground">Autobusy są żywe</span> — każdy ma swoje zadowolenie,
+          a poniżej 40% może uciec z trasy.
+        </span>
+      </p>
+
       <div className="mt-2 flex items-center gap-1">
         <span className="mr-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Prędkość</span>
         {SPEEDS.map((value) => (
@@ -176,6 +184,8 @@ export default function MapControls({
   activeCount = 0,
   liveCount = 0,
   dayHasCourses = true,
+  hideLinePlates = false,
+  onToggleLinePlates,
 }) {
   const { mode } = useSimulation();
 
@@ -192,6 +202,20 @@ export default function MapControls({
       ) : (
         <LivePanel liveCount={liveCount} />
       )}
+
+      <button
+        type="button"
+        onClick={onToggleLinePlates}
+        className={cn(
+          "mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors",
+          hideLinePlates
+            ? "border-transparent bg-primary text-primary-foreground"
+            : "border-border bg-card text-foreground hover:bg-secondary"
+        )}
+      >
+        {hideLinePlates ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+        {hideLinePlates ? "Pokaż numery linii na mapie" : "Ukryj numery linii na mapie"}
+      </button>
     </div>
   );
 }
