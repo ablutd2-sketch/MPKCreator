@@ -5,6 +5,7 @@ import { busIcon } from "@/lib/busIcon";
 import BaseTileLayer from "@/components/map/BaseTileLayer";
 import MapSearch from "@/components/map/MapSearch";
 import VehiclePopup from "@/components/map/VehiclePopup";
+import StopDeparturesPopup from "@/components/map/StopDeparturesPopup";
 import { POLAND_CENTER, POLAND_ZOOM } from "@/lib/mapConfig";
 import { TRAM_COLOR, trackPositions } from "@/lib/track";
 
@@ -33,7 +34,7 @@ function VehicleMarker({ item, hideLinePlates }) {
   );
 }
 
-function LineStops({ line }) {
+function LineStops({ line, lines, assignments, dayKey }) {
   const stops = Array.isArray(line.stops) ? line.stops : [];
   const color = line.color || "#14223B";
 
@@ -57,6 +58,14 @@ function LineStops({ line }) {
               <Tooltip direction="top" offset={[0, -6]}>
                 {`${stop.name || "Przystanek"} ${stop.pole || "01"}`}
               </Tooltip>
+              <Popup maxHeight={300}>
+                <StopDeparturesPopup
+                  name={stop.name}
+                  lines={lines}
+                  assignments={assignments}
+                  dayKey={dayKey}
+                />
+              </Popup>
             </CircleMarker>
             {hasBack && (
               <CircleMarker
@@ -67,6 +76,14 @@ function LineStops({ line }) {
                 <Tooltip direction="top" offset={[0, -6]}>
                   {`${stop.name || "Przystanek"} ${stop.pole_back || "02"}`}
                 </Tooltip>
+                <Popup maxHeight={300}>
+                  <StopDeparturesPopup
+                    name={stop.name}
+                    lines={lines}
+                    assignments={assignments}
+                    dayKey={dayKey}
+                  />
+                </Popup>
               </CircleMarker>
             )}
           </Fragment>
@@ -76,7 +93,7 @@ function LineStops({ line }) {
   );
 }
 
-export default function LiveMap({ items = [], focus, hideLinePlates = false }) {
+export default function LiveMap({ items = [], focus, hideLinePlates = false, assignments = [], dayKey }) {
   const routes = useMemo(() => {
     const seen = new Map();
     items.forEach((item) => {
@@ -122,7 +139,7 @@ export default function LiveMap({ items = [], focus, hideLinePlates = false }) {
                 pathOptions={{ color, weight: 3, opacity: 0.32, dashArray: "2 7", lineCap: "round" }}
               />
             )}
-            <LineStops line={line} />
+            <LineStops line={line} lines={routes} assignments={assignments} dayKey={dayKey} />
           </Fragment>
         );
       })}
