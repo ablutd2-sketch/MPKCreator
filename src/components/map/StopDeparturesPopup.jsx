@@ -12,6 +12,19 @@ export default function StopDeparturesPopup({ name, lines = [], assignments = []
   );
   const groups = useMemo(() => groupByHour(rows), [rows]);
 
+  // W popupie pokazujemy tylko najbliższe odjazdy — pełna tabela jest w Rozkładzie jazdy.
+  const visible = useMemo(() => {
+    let budget = 40;
+    const out = [];
+    for (const group of groups) {
+      if (budget <= 0) break;
+      const items = group.items.slice(0, budget);
+      out.push({ hour: group.hour, items });
+      budget -= items.length;
+    }
+    return out;
+  }, [groups]);
+
   return (
     <div className="w-[268px] text-foreground">
       <div className="border-b border-border/70 px-3 py-2">
@@ -26,7 +39,7 @@ export default function StopDeparturesPopup({ name, lines = [], assignments = []
         <p className="px-3 py-5 text-center text-[11px] text-muted-foreground">Brak odjazdów w wybranym dniu.</p>
       ) : (
         <div className="max-h-[220px] overflow-y-auto">
-          {groups.map((group) => (
+          {visible.map((group) => (
             <div key={group.hour} className="flex gap-2 border-b border-border/40 px-3 py-1.5 last:border-0">
               <span className="num w-6 shrink-0 pt-0.5 text-[11px] font-semibold text-muted-foreground">
                 {String(group.hour).padStart(2, "0")}
@@ -43,6 +56,12 @@ export default function StopDeparturesPopup({ name, lines = [], assignments = []
             </div>
           ))}
         </div>
+      )}
+
+      {rows.length > 40 && (
+        <p className="border-t border-border/70 px-3 py-1.5 text-[10px] text-muted-foreground">
+          Najbliższe 40 odjazdów · pełna tabela w Rozkładzie jazdy
+        </p>
       )}
     </div>
   );
