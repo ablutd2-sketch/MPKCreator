@@ -17,11 +17,11 @@ function MapFocus({ target }) {
   return null;
 }
 
-function VehicleMarker({ item }) {
+function VehicleMarker({ item, hideLinePlates }) {
   const icon = useMemo(
     () =>
-      busIcon(item),
-    [item.vehicle.image_url, item.vehicle.fleet_number, item.line?.color, item.line?.number, item.line?.night]
+      busIcon(item, { hideLine: hideLinePlates }),
+    [item.vehicle.image_url, item.vehicle.fleet_number, item.line?.color, item.line?.number, item.line?.night, hideLinePlates]
   );
 
   return (
@@ -76,7 +76,7 @@ function LineStops({ line }) {
   );
 }
 
-export default function LiveMap({ items = [], focus }) {
+export default function LiveMap({ items = [], focus, hideLinePlates = false }) {
   const routes = useMemo(() => {
     const seen = new Map();
     items.forEach((item) => {
@@ -128,7 +128,7 @@ export default function LiveMap({ items = [], focus }) {
       })}
 
       {items.map((item) => (
-        <VehicleMarker key={item.vehicle.id} item={item} />
+        <VehicleMarker key={item.vehicle.id} item={item} hideLinePlates={hideLinePlates} />
       ))}
 
       <MapFocus target={focus} />
